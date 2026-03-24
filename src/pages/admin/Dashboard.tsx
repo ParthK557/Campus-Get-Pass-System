@@ -1,6 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { format } from "date-fns";
 import {
   BarChart,
   Bar,
@@ -13,24 +11,14 @@ import {
   Pie,
   Cell,
 } from "recharts";
-import { Users, UserCheck, ShieldAlert, LogOut, UserPlus, Trash2, Activity, FileText, Edit2 } from "lucide-react";
+import { Users, UserCheck, ShieldAlert, LogOut, Trash2, Activity, FileText } from "lucide-react";
 import { ReportGenerator } from "../../components/ReportGenerator";
 
 export function AdminDashboard() {
   const [stats, setStats] = useState<any>(null);
-  const [hosts, setHosts] = useState<any[]>([]);
   const [allVisitors, setAllVisitors] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'analytics' | 'visitors' | 'reports'>('analytics');
-  
-  // New Host Form State
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [editingHostId, setEditingHostId] = useState<number | null>(null);
-  const [newHostUsername, setNewHostUsername] = useState('');
-  const [newHostPassword, setNewHostPassword] = useState('');
-  const [newHostLocation, setNewHostLocation] = useState('');
-  const [formError, setFormError] = useState('');
-  const [formLoading, setFormLoading] = useState(false);
 
   useEffect(() => {
     fetchStats();

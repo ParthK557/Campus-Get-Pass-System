@@ -16,8 +16,14 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User>(() => {
-    const saved = localStorage.getItem('auth_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('auth_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (error) {
+      console.error('Failed to parse auth_user from localStorage:', error);
+      localStorage.removeItem('auth_user');
+      return null;
+    }
   });
 
   const login = (userData: User) => {
