@@ -3,6 +3,14 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Webcam from "react-webcam";
 import { Camera, CheckCircle2 } from "lucide-react";
 
+type WebcamComponentProps = React.ComponentProps<typeof Webcam>;
+
+const TypedWebcam = React.forwardRef<Webcam, WebcamComponentProps>((props, ref) => (
+  <Webcam {...props} ref={ref} />
+));
+
+TypedWebcam.displayName = "TypedWebcam";
+
 export function Register() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -307,8 +315,7 @@ export function Register() {
               </div>
             ) : isCapturing ? (
               <div className="flex flex-col items-center">
-                {/* @ts-ignore */}
-                <Webcam
+                <TypedWebcam
                   audio={false}
                   ref={webcamRef}
                   screenshotFormat="image/jpeg"

@@ -8,6 +8,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const db = new Database('campus.db');
 
+type CountRow = { count: number };
+type VisitorRow = { visitor_id: string };
+type UserRow = { username: string; role: string; location: string | null };
+type HostLocationRow = { location: string | null };
+
 // Initialize Database
 db.exec(`
   CREATE TABLE IF NOT EXISTS visitors (
@@ -80,8 +85,8 @@ try {
   // Column might already exist
 }
 
-const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get() as { count: number };
-if (userCount.count === 0) {
+const userCount = db.prepare('SELECT COUNT(*) as count FROM users').get() as CountRow | undefined;
+if ((userCount?.count ?? 0) === 0) {
   const insertUser = db.prepare('INSERT INTO users (username, password, role, location) VALUES (?, ?, ?, ?)');
   insertUser.run('admin', 'admin123', 'admin', null);
   insertUser.run('security', 'sec123', 'security', null);
@@ -104,7 +109,7 @@ async function startServer() {
     
     if (role === 'visitor') {
       try {
-        const visitor = db.prepare('SELECT * FROM visitors WHERE visitor_id = ?').get(username) as any;
+        const visitor = db.prepare('SELECT * FROM visitors WHERE visitor_id = ?').get(username) as VisitorRow | undefined;
         if (visitor) {
           res.json({ success: true, role: 'visitor', visitor_id: visitor.visitor_id });
         } else {
@@ -117,7 +122,7 @@ async function startServer() {
     }
 
     try {
-      const user = db.prepare('SELECT * FROM users WHERE username = ? AND password = ? AND role = ?').get(username, password, role) as any;
+      const user = db.prepare('SELECT * FROM users WHERE username = ? AND password = ? AND role = ?').get(username, password, role) as UserRow | undefined;
       if (user) {
         res.json({ success: true, role: user.role, username: user.username });
       } else {
@@ -146,7 +151,7 @@ async function startServer() {
     let host_location = null;
     if (host_name) {
       try {
-        const host = db.prepare('SELECT location FROM users WHERE username = ? AND role = ?').get(host_name, 'host') as any;
+        const host = db.prepare('SELECT location FROM users WHERE username = ? AND role = ?').get(host_name, 'host') as HostLocationRow | undefined;
         if (host) {
           host_location = host.location;
         }
@@ -180,7 +185,7 @@ async function startServer() {
 
   app.get('/api/visitors/:id', (req, res) => {
     try {
-      const visitor = db.prepare('SELECT * FROM visitors WHERE visitor_id = ?').get(req.params.id);
+      const visitor = db.prepare('SELECT * FROM visitors WHERE visitor_id = ?').get(req.params.id) as VisitorRow | undefined;
       if (visitor) {
         res.json(visitor);
       } else {
@@ -223,19 +228,19 @@ async function startServer() {
 
   app.get('/api/dashboard/stats', (req, res) => {
     try {
-      const activeVisitors = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Inside Campus'").get();
-      const pendingApprovals = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Pending Approval'").get();
-      const completedVisits = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Completed'").get();
-      const totalVisits = db.prepare("SELECT COUNT(*) as count FROM visitors").get();
+      const activeVisitors = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Inside Campus'").get() as CountRow | undefined;
+      const pendingApprovals = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Pending Approval'").get() as CountRow | undefined;
+      const completedVisits = db.prepare("SELECT COUNT(*) as count FROM visitors WHERE status = 'Completed'").get() as CountRow | undefined;
+      const totalVisits = db.prepare("SELECT COUNT(*) as count FROM visitors").get() as CountRow | undefined;
       
       const purposeStats = db.prepare("SELECT purpose, COUNT(*) as count FROM visitors GROUP BY purpose").all();
       const deptStats = db.prepare("SELECT department, COUNT(*) as count FROM visitors GROUP BY department").all();
 
       res.json({
-        active: activeVisitors.count,
-        pending: pendingApprovals.count,
-        completed: completedVisits.count,
-        total: totalVisits.count,
+        active: activeVisitors?.count ?? 0,
+        pending: pendingApprovals?.count ?? 0,
+        completed: completedVisits?.count ?? 0,
+        total: totalVisits?.count ?? 0,
         byPurpose: purposeStats,
         byDepartment: deptStats
       });
